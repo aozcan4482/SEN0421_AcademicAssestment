@@ -1,7 +1,16 @@
 # Mobile Client (Flutter)
 
-Android client of the Academic Assessment & Audit Management System for jury
-members: sign in with CATS, see assigned projects, enter and submit scores.
+Android client of the Academic Assessment & Audit Management System. After
+sign-in the app opens the screens of the user's role:
+
+| Role | Screens |
+|---|---|
+| Jury | Assigned projects, score entry and submission, unlock requests for submitted scores and their status |
+| Student | Own projects; the final score appears once the results are published |
+| Admin | Projects (create, assign team and jury, calculate and publish results), unlock requests (approve / reject with a note), user accounts (register CATS users, deactivate / reactivate) |
+
+Auditor accounts use the audit module of the API; the app tells them that
+their account type is not available on mobile yet.
 
 ## Structure
 
@@ -14,10 +23,18 @@ lib/
     api_client.dart         JSON/HTTP client, bearer token, error mapping
     session_store.dart      Token in secure storage, server address in preferences
     auth_service.dart       Sign-in, sign-out, session restore
-    jury_service.dart       Assigned projects and score entry
+    jury_service.dart       Assigned projects, score entry, unlock requests
+    student_service.dart    Student's projects and published results
+    admin_service.dart      Projects, assignments, results, unlock requests, users
     app_services.dart       Makes the services available to all screens
-  screens/                  Startup, login, server settings, home, evaluation
-  widgets/                  Grading form, status badge
+  screens/
+    role_routes.dart        First screen of each role
+    home_screen.dart        Jury: assigned projects
+    evaluation_screen.dart  Jury: members, grading, unlock requests
+    student_results_screen.dart
+    admin/                  Admin home (projects, unlock requests, users),
+                            project detail, new project
+  widgets/                  Grading form, status badge, user picker, dialogs
   utils/formatters.dart     Date formatting, score and URL validation
 test/                       Unit and widget tests
 ```
@@ -46,8 +63,9 @@ On first launch open **Server settings** on the login screen:
 Use **Test connection** to check that the API and database are reachable.
 
 For local development without CATS accounts, start the backend with
-`CATS_MODE=mock` and sign in as a demo jury account (e.g. `jury.demo1`) with
-the configured `CATS_MOCK_PASSWORD`.
+`CATS_MODE=mock` and sign in with the configured `CATS_MOCK_PASSWORD` as a
+demo jury (`jury.demo1`) or student (`student.d1`) account. The `admin`
+account uses its local password (`npm run set-admin-password` in `backend`).
 
 ## Security
 

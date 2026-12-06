@@ -5,9 +5,9 @@ import '../models/project.dart';
 import '../services/api_client.dart';
 import '../services/app_services.dart';
 import '../utils/formatters.dart';
+import '../widgets/common.dart';
 import '../widgets/status_badge.dart';
 import 'evaluation_screen.dart';
-import 'login_screen.dart';
 
 /// The jury member's assigned projects with evaluation progress.
 class HomeScreen extends StatefulWidget {
@@ -61,16 +61,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) _load(); // progress may have changed
   }
 
-  Future<void> _logout() async {
-    await AppServices.of(context).auth.logout();
-    if (!mounted) return;
-    Navigator.of(context)
-        .pushNamedAndRemoveUntil(LoginScreen.route, (_) => false);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final user = AppServices.of(context).auth.currentUser;
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Evaluations',
@@ -83,33 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      drawer: Drawer(
-        child: SafeArea(
-          child: Column(
-            children: [
-              ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.primary,
-                  child: Text(
-                    user?.initials ?? '?',
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                title: Text(user?.name ?? ''),
-                subtitle: Text('${user?.role ?? ''} • ${user?.username ?? ''}'),
-              ),
-              const Divider(),
-              const Spacer(),
-              ListTile(
-                leading: const Icon(Icons.logout, color: AppColors.primary),
-                title: const Text('Sign out'),
-                onTap: _logout,
-              ),
-            ],
-          ),
-        ),
-      ),
+      drawer: const AccountDrawer(),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: _load,
@@ -124,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: CircularProgressIndicator(color: AppColors.primary));
     }
     if (_error != null && _projects == null) {
-      return _Message(
+      return MessageView(
           icon: Icons.cloud_off,
           text: _error!,
           actionLabel: 'Try again',
@@ -132,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     final projects = _projects ?? const <ProjectSummary>[];
     if (projects.isEmpty) {
-      return const _Message(
+      return const MessageView(
           icon: Icons.inbox_outlined,
           text: 'No projects are assigned to you yet.');
     }
@@ -303,41 +269,6 @@ class _ProjectCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message(
-      {required this.icon,
-      required this.text,
-      this.actionLabel,
-      this.onAction});
-
-  final IconData icon;
-  final String text;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    // A ListView keeps pull-to-refresh working on the empty/error state.
-    return ListView(
-      padding: const EdgeInsets.all(32),
-      children: [
-        const SizedBox(height: 80),
-        Icon(icon, size: 56, color: Colors.grey.shade400),
-        const SizedBox(height: 12),
-        Text(text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.text)),
-        if (actionLabel != null) ...[
-          const SizedBox(height: 16),
-          Center(
-              child: OutlinedButton(
-                  onPressed: onAction, child: Text(actionLabel!))),
-        ],
-      ],
     );
   }
 }

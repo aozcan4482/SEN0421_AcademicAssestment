@@ -52,4 +52,13 @@ void main() {
       expect(formatDateTime(null), 'Date not set');
     });
   });
+
+  group('formatScore', () {
+    test('drops trailing zeros', () {
+      expect(formatScore(90), '90');
+      expect(formatScore(84.5), '84.5');
+      expect(formatScore(77.333), '77.33');
+      expect(formatScore(100), '100');
+    });
+  });
 }

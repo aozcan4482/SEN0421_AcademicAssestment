@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../config/app_theme.dart';
 import '../services/api_client.dart';
 import '../services/app_services.dart';
-import 'home_screen.dart';
 import 'login_screen.dart';
+import 'role_routes.dart';
 
 /// First screen: restores a saved session, then opens Home or Login.
 class StartupScreen extends StatefulWidget {
@@ -31,17 +31,20 @@ class _StartupScreenState extends State<StartupScreen> {
   Future<void> _restore() async {
     final auth = AppServices.of(context).auth;
     String? message;
-    var signedIn = false;
+    String? home;
     try {
       final user = await auth.restoreSession();
-      signedIn = user != null && user.isJury;
+      if (user != null) {
+        home = homeRouteFor(user);
+        if (home == null) await auth.logout();
+      }
     } on ApiException catch (e) {
       // Offline or server down: let the user check the server address.
       if (!e.isUnauthorized) message = e.message;
     }
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(
-      signedIn ? HomeScreen.route : LoginScreen.route,
+      home ?? LoginScreen.route,
       arguments: message,
     );
   }

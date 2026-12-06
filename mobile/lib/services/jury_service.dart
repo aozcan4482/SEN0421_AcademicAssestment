@@ -52,4 +52,17 @@ class JuryService {
     ) as Map<String, dynamic>;
     return ProjectDetail.fromJson(json);
   }
+
+  /// Asks the administrator to reopen a student's submitted scores.
+  /// [reason] must be 10–1000 characters; it is shown to the administrator.
+  Future<void> requestUnlock({
+    required int projectId,
+    required int studentId,
+    required String reason,
+  }) async {
+    await _api.post(
+      '/jury/projects/$projectId/students/$studentId/unlock-requests',
+      {'reason': reason.trim()},
+    );
+  }
 }

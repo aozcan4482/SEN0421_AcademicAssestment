@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../config/app_theme.dart';
 import '../services/api_client.dart';
 import '../services/app_services.dart';
-import 'home_screen.dart';
+import 'role_routes.dart';
 import 'server_settings_screen.dart';
 
 /// Sign-in with CATS credentials (jury members).
@@ -52,16 +52,14 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = AppServices.of(context).auth;
     try {
       final user = await auth.login(_username.text.trim(), _password.text);
-      if (!user.isJury) {
+      final route = homeRouteFor(user);
+      if (route == null) {
         await auth.logout();
-        if (mounted) {
-          setState(() =>
-              _error = 'The mobile app currently supports jury members only.');
-        }
+        if (mounted) setState(() => _error = unsupportedRoleMessage);
         return;
       }
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed(HomeScreen.route);
+      Navigator.of(context).pushReplacementNamed(route);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

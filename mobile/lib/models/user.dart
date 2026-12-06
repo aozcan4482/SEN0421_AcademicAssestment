@@ -15,6 +15,9 @@ class AppUser {
   final String? email;
 
   bool get isJury => role == 'Jury';
+  bool get isAdmin => role == 'Admin';
+  bool get isStudent => role == 'Student';
+  bool get isAuditor => role == 'Auditor';
 
   /// Initials shown in the avatar, e.g. "Demo Jury One" -> "DJ".
   String get initials {
