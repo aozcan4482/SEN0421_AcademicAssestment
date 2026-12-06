@@ -16,7 +16,9 @@ function notFound(req, res, next) {
  */
 function errorHandler(err, req, res, next) {
   if (err instanceof HttpError) {
-    return res.status(err.status).json({ error: err.message });
+    const body = { error: err.message };
+    if (Array.isArray(err.details)) body.details = err.details;
+    return res.status(err.status).json(body);
   }
 
   // Malformed JSON body sent by the client.

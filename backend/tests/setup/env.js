@@ -13,6 +13,8 @@ process.env.CATS_MODE = 'mock';
 process.env.CATS_MOCK_PASSWORD = 'test-cats-password';
 process.env.JWT_SECRET ||= 'test-only-secret-0123456789abcdef0123456789abcdef';
 process.env.LOGIN_RATE_LIMIT ||= '1000';
+// Uploaded files written by tests go to a temporary folder, never the real one.
+process.env.UPLOAD_DIR = path.join(require('os').tmpdir(), 'aams-test-uploads');
 process.env.DB_HOST ||= 'localhost';
 process.env.DB_NAME ||= 'academic_assessment';
 process.env.DB_USER ||= 'aams_app';
