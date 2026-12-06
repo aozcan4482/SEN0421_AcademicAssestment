@@ -72,6 +72,16 @@ async function loginWithCats(user, username, password) {
 async function login(username, password) {
   const user = await userRepository.findByUsername(username);
 
+  // A deactivated account cannot sign in, whatever the credentials.
+  if (user && user.is_active === false) {
+    throw Object.assign(
+      new HttpError(403, 'This account is deactivated. Contact the administrator.'),
+      {
+        reason: 'account_deactivated',
+      }
+    );
+  }
+
   // Local login: only Admin accounts that have a password set.
   if (user && user.role === 'Admin') {
     if (!user.password_hash) {

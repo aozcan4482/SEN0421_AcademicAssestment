@@ -43,7 +43,7 @@ async function login(req, res) {
 /** GET /api/auth/me - the signed-in user's profile. */
 async function me(req, res) {
   const user = await userRepository.findById(req.user.userId);
-  if (!user) throw new HttpError(401, 'Account no longer exists');
+  if (!user || user.is_active === false) throw new HttpError(401, 'Account is not active');
   res.json(authService.toPublicUser(user));
 }
 

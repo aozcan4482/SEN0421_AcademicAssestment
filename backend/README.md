@@ -97,6 +97,17 @@ signs in with that password. The server refuses to start in mock mode when
 | GET    | `/api/admin/unlock-requests`                                        | Admin           | Unlock requests, pending first (`?status=Pending\|Approved\|Rejected`)             |
 | POST   | `/api/admin/unlock-requests/:requestId/approve`                     | Admin           | Approves and reopens the scores (`{ note? }`)                                      |
 | POST   | `/api/admin/unlock-requests/:requestId/reject`                      | Admin           | Rejects; a note is required (`{ note }`)                                           |
+| GET    | `/api/admin/users`                                                  | Admin           | Users (`?role=&q=&active=`)                                                        |
+| POST   | `/api/admin/users`                                                  | Admin           | Registers a user: `{ cats_username, name, email?, role }` (no password is entered) |
+| PATCH  | `/api/admin/users/:userId`                                          | Admin           | Changes name, e-mail, role or `is_active` (deactivation instead of deletion)       |
+| GET    | `/api/admin/projects`                                               | Admin           | Projects with member, jury and pending-unlock counts                               |
+| POST   | `/api/admin/projects`                                               | Admin           | Creates a project: `{ project_name, description?, advisor_id?, exam_datetime? }`   |
+| GET    | `/api/admin/projects/:projectId`                                    | Admin           | Project with members and jury members                                              |
+| PATCH  | `/api/admin/projects/:projectId`                                    | Admin           | Changes project details                                                            |
+| DELETE | `/api/admin/projects/:projectId`                                    | Admin           | Deletes a project that has no evaluations                                          |
+| PUT    | `/api/admin/projects/:projectId/members`                            | Admin           | Sets the team: `{ student_ids: [] }`                                               |
+| PUT    | `/api/admin/projects/:projectId/juries`                             | Admin           | Sets the jury: `{ jury_ids: [] }`                                                  |
+| GET    | `/api/admin/projects/:projectId/report.pdf`                         | Admin           | Evaluation report as PDF                                                           |
 | GET    | `/api/student/results`                                              | Student         | The student's projects; the final score appears once results are published         |
 
 ### Score entry
@@ -143,6 +154,29 @@ row; the scores are edited afterwards as a normal draft and submitted again.
 Every step is written to the audit log (`UNLOCK_REQUESTED`, `UNLOCK_APPROVED`
 / `UNLOCK_REJECTED`, `EVALUATION_UNLOCK`). No request can be made once the
 project's results are published.
+
+## Administration rules
+
+- Jury and student accounts are registered with their CATS username; no
+  password is ever entered for them. Admin passwords are set with
+  `npm run set-admin-password`.
+- Accounts are **deactivated, not deleted**; a deactivated account cannot
+  sign in. An administrator cannot deactivate or demote their own account.
+- A user's role cannot change while they belong to a project.
+- Team members must be active Student accounts; jury members and advisors
+  active Jury accounts.
+- A project with evaluations cannot be deleted, and a student or jury member
+  who already has scores cannot be removed from it. Nothing changes after
+  the results are published.
+- Every administrative change is audited (`USER_CREATED`, `USER_UPDATED`,
+  `PROJECT_*`, `PROJECT_MEMBERS_CHANGED`, `JURY_ASSIGNMENTS_CHANGED`,
+  `REPORT_GENERATED`).
+
+The PDF report shows the rubric, every jury member's scores per student,
+weighted totals, final results, publication status and whether the audit
+chain was intact at generation time. It uses the bundled DejaVu Sans font
+(`assets/fonts`, free licence included) so Turkish characters print
+correctly.
 
 ## Input validation
 
