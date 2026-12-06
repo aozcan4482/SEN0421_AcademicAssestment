@@ -12,7 +12,8 @@ INSERT INTO users (cats_username, name, email, role) VALUES
     ('jury.demo2',  'Demo Jury Two',        'jury2@example.edu',       'Jury'),
     ('student.d1',  'Demo Student One',     'student1@example.edu',    'Student'),
     ('student.d2',  'Demo Student Two',     'student2@example.edu',    'Student'),
-    ('student.d3',  'Demo Student Three',   'student3@example.edu',    'Student')
+    ('student.d3',  'Demo Student Three',   'student3@example.edu',    'Student'),
+    ('auditor.demo','Demo Auditor',         'auditor@example.edu',     'Auditor')
 ON CONFLICT (cats_username) DO NOTHING;
 
 -- Two demo projects: one team project, one individual project.

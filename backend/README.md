@@ -56,10 +56,10 @@ npm run set-admin-password -- admin
 
 ## Authentication and authorisation
 
-| Account       | Signs in with           | Notes                                                                                                                           |
-| ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Admin         | Local password (bcrypt) | Works even when CATS is unreachable                                                                                             |
-| Jury, Student | CATS credentials        | CATS password is forwarded once, never stored or logged. The user must also be registered in the system, which assigns the role |
+| Account                | Signs in with           | Notes                                                                                                                           |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Admin                  | Local password (bcrypt) | Works even when CATS is unreachable                                                                                             |
+| Jury, Student, Auditor | CATS credentials        | CATS password is forwarded once, never stored or logged. The user must also be registered in the system, which assigns the role |
 
 A successful login returns a signed JWT. Send it on every protected request:
 `Authorization: Bearer <token>`.
@@ -109,6 +109,17 @@ signs in with that password. The server refuses to start in mock mode when
 | PUT    | `/api/admin/projects/:projectId/juries`                             | Admin           | Sets the jury: `{ jury_ids: [] }`                                                  |
 | GET    | `/api/admin/projects/:projectId/report.pdf`                         | Admin           | Evaluation report as PDF                                                           |
 | GET    | `/api/student/results`                                              | Student         | The student's projects; the final score appears once results are published         |
+| GET    | `/api/audit/check-types`                                            | Admin, Auditor  | Catalogue of automatic checks an audit question can use                            |
+| POST   | `/api/audit/regulations`                                            | Admin, Auditor  | Uploads a regulation (multipart: `file`, `title`, `version`, `effective_date?`)    |
+| GET    | `/api/audit/regulations`                                            | Admin, Auditor  | Regulations with clause and question-set counts                                    |
+| GET    | `/api/audit/regulations/:regulationId`                              | Admin, Auditor  | Regulation, its numbered clauses and its question sets                             |
+| GET    | `/api/audit/regulations/:regulationId/file`                         | Admin, Auditor  | Downloads the original document                                                    |
+| POST   | `/api/audit/regulations/:regulationId/question-sets`                | Admin, Auditor  | Generates a draft audit question set with the configured AI provider               |
+| GET    | `/api/audit/question-sets/:setId`                                   | Admin, Auditor  | Question set with its questions and their source clauses                           |
+| POST   | `/api/audit/question-sets/:setId/questions`                         | Admin, Auditor  | Adds a question to a draft set                                                     |
+| PATCH  | `/api/audit/question-sets/:setId/questions/:questionId`             | Admin, Auditor  | Edits a question of a draft set (text, section, clause, mode, check, parameters)   |
+| DELETE | `/api/audit/question-sets/:setId/questions/:questionId`             | Admin, Auditor  | Removes a question from a draft set                                                |
+| POST   | `/api/audit/question-sets/:setId/approve`                           | Admin, Auditor  | Approves the set; an approved set can no longer be changed                         |
 
 ### Score entry
 
@@ -199,6 +210,35 @@ without binary bytes, so a renamed executable is rejected with `415`.
 Files are stored by `src/services/fileStorage.js` in `UPLOAD_DIR` (default
 `backend/storage/uploads`, ignored by Git) under a random UUID name with
 owner-only permissions; the original file name is never used in a path.
+
+## Regulations and audit question sets
+
+1. **Upload.** A regulation (PDF or UTF-8 text) is uploaded with a title and
+   version. Its text is extracted - PDFs in a separate worker thread with a
+   time limit - and split into numbered clauses (`MADDE 3`, `Madde 3-`,
+   `Article 3`; paragraphs when there are no markers). Each title + version
+   pair is unique, so earlier versions stay available.
+2. **Generate.** The clauses are sent to the configured AI provider, which
+   returns sections of yes/no audit questions. Every question names its source
+   clause. A question is **automatic** when one of the predefined checks in
+   `services/audit/checkCatalog.js` can answer it from system data, otherwise
+   **manual** (the auditor collects evidence).
+3. **Review.** While the set is a Draft, auditors edit, add and remove
+   questions. Every change is logged with its old and new values.
+4. **Approve.** Approval freezes the set; the database refuses further changes.
+
+The AI output is treated as untrusted: questions that name an unknown clause
+are dropped, an unknown check type or invalid parameters turn a question into
+a manual one, and the model never produces queries - it can only choose a
+check from the catalogue. Only the regulation text is sent, never personal data.
+
+| `AI_PROVIDER`       | Cost                         | Settings                                                                                         |
+| ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `mock` (default)    | Free, offline                | None. Rule-based generator used for development, tests and CI                                    |
+| `gemini`            | Free tier (Google AI Studio) | `AI_API_KEY`; `AI_MODEL` defaults to `gemini-2.5-flash`                                          |
+| `openai_compatible` | Free tier / local            | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` (Groq: `https://api.groq.com/openai/v1`; Ollama: no key) |
+
+The provider, model and prompt version are stored with every question set.
 
 ## Result publication
 
