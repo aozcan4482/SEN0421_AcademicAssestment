@@ -58,6 +58,9 @@ If PowerShell blocks the script, allow local scripts for the current session:
 | Audit log entries cannot be changed or deleted | Triggers reject `UPDATE`, `DELETE`, `TRUNCATE` on `audit_log` |
 | Tampering with the audit log is detectable | SHA-256 hash chain; `SELECT verify_audit_chain();` returns the first broken entry or `NULL` |
 | Every evaluation change is logged, even outside the API | Trigger `trg_evaluations_audit` on `evaluations` |
+| Submitted scores cannot be changed or deleted (Submit-and-Lock) | Trigger `trg_evaluations_submit_lock`; only an approved unlock request reopens them |
+| One open unlock request per jury member and student | Partial unique index `uq_unlock_requests_pending` |
+| Published results cannot be changed | Trigger `trg_final_results_published` |
 | Deleting a project removes its members, assignments, evaluations and results | `ON DELETE CASCADE` |
 
 ## Reset (development only)
