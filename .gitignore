@@ -21,6 +21,9 @@ yarn-error.log*
 dist/
 coverage/
 
+# Yüklenen dosyalar (mevzuat belgeleri)
+backend/storage/
+
 # Ortam değişkenleri / gizli bilgiler
 .env
 .env.*

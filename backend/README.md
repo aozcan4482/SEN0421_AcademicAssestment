@@ -94,6 +94,9 @@ signs in with that password. The server refuses to start in mock mode when
 | GET    | `/api/admin/projects/:projectId/results`                            | Admin           | Stored final results and publication status                                        |
 | POST   | `/api/admin/projects/:projectId/results`                            | Admin           | Calculates and stores the weighted final scores (after all jury members submitted) |
 | POST   | `/api/admin/projects/:projectId/results/publish`                    | Admin           | Publishes the results to students; published results are final                     |
+| GET    | `/api/admin/unlock-requests`                                        | Admin           | Unlock requests, pending first (`?status=Pending\|Approved\|Rejected`)             |
+| POST   | `/api/admin/unlock-requests/:requestId/approve`                     | Admin           | Approves and reopens the scores (`{ note? }`)                                      |
+| POST   | `/api/admin/unlock-requests/:requestId/reject`                      | Admin           | Rejects; a note is required (`{ note }`)                                           |
 | GET    | `/api/student/results`                                              | Student         | The student's projects; the final score appears once results are published         |
 
 ### Score entry
@@ -140,6 +143,28 @@ row; the scores are edited afterwards as a normal draft and submitted again.
 Every step is written to the audit log (`UNLOCK_REQUESTED`, `UNLOCK_APPROVED`
 / `UNLOCK_REJECTED`, `EVALUATION_UNLOCK`). No request can be made once the
 project's results are published.
+
+## Input validation
+
+Every endpoint validates its input before any business logic runs
+(`src/middleware/validate.js`, rules in `src/utils/schema.js`):
+
+- URL ids must be positive whole numbers; text fields have length limits and
+  may not contain control characters; scores must be whole numbers 0–100.
+- Request bodies are **strict**: a field the endpoint does not expect (for
+  example `is_submitted` or `role`) is refused, so clients cannot change
+  columns they are not meant to (mass assignment).
+- Errors return `400` with `{ "error": "...", "details": [ ... ] }`.
+
+## File uploads
+
+`src/middleware/upload.js` accepts one PDF or plain-text file per request,
+at most `UPLOAD_MAX_MB` (default 10 MB). The **content** is checked, not only
+the name: a PDF must start with `%PDF-`, a text file must be valid UTF-8
+without binary bytes, so a renamed executable is rejected with `415`.
+Files are stored by `src/services/fileStorage.js` in `UPLOAD_DIR` (default
+`backend/storage/uploads`, ignored by Git) under a random UUID name with
+owner-only permissions; the original file name is never used in a path.
 
 ## Result publication
 

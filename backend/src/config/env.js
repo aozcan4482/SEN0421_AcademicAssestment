@@ -6,6 +6,7 @@
  * misconfiguration is caught at startup instead of at the first request.
  */
 const path = require('path');
+const BACKEND_ROOT = path.resolve(__dirname, '../..');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
 const REQUIRED = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'JWT_SECRET'];
@@ -60,6 +61,11 @@ module.exports = Object.freeze({
     jwtSecret: process.env.JWT_SECRET,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
     loginRateLimit: toInt(process.env.LOGIN_RATE_LIMIT, 10),
+  },
+  uploads: {
+    // Outside the source tree served by the API; never exposed as static files.
+    dir: path.resolve(BACKEND_ROOT, process.env.UPLOAD_DIR || 'storage/uploads'),
+    maxBytes: toInt(process.env.UPLOAD_MAX_MB, 10) * 1024 * 1024,
   },
   cats: {
     mode: catsMode,
