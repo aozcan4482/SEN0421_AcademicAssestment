@@ -4,7 +4,7 @@ const db = require('../db/pool');
 
 // password_hash is selected only where it is needed (login), never returned
 // to clients.
-const PUBLIC_COLUMNS = 'user_id, cats_username, name, email, role';
+const PUBLIC_COLUMNS = 'user_id, cats_username, name, email, role, is_active';
 
 async function findByUsername(username) {
   const { rows } = await db.query(
