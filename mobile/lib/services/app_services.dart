@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
+import 'admin_service.dart';
 import 'api_client.dart';
 import 'auth_service.dart';
 import 'jury_service.dart';
 import 'session_store.dart';
+import 'student_service.dart';
 
 /// Holds the app-wide services and makes them available to every screen
 /// through `AppServices.of(context)`.
@@ -14,6 +16,8 @@ class AppServices extends InheritedWidget {
     required this.store,
     required this.auth,
     required this.jury,
+    required this.student,
+    required this.admin,
     required super.child,
   });
 
@@ -21,6 +25,8 @@ class AppServices extends InheritedWidget {
   final SessionStore store;
   final AuthService auth;
   final JuryService jury;
+  final StudentService student;
+  final AdminService admin;
 
   static AppServices of(BuildContext context) {
     final services = context.dependOnInheritedWidgetOfExactType<AppServices>();

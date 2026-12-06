@@ -111,6 +111,34 @@ class Score {
   }
 }
 
+/// The latest unlock request of this jury member for a student.
+class UnlockRequestInfo {
+  const UnlockRequestInfo({
+    required this.id,
+    required this.status,
+    this.requestedAt,
+    this.resolutionNote,
+  });
+
+  final int id;
+
+  /// Pending, Approved or Rejected.
+  final String status;
+  final DateTime? requestedAt;
+  final String? resolutionNote;
+
+  bool get isPending => status == 'Pending';
+
+  factory UnlockRequestInfo.fromJson(Map<String, dynamic> json) {
+    return UnlockRequestInfo(
+      id: json['request_id'] as int,
+      status: json['status'] as String,
+      requestedAt: _parseDate(json['requested_at']),
+      resolutionNote: json['resolution_note'] as String?,
+    );
+  }
+}
+
 /// A student in the project detail, with this jury member's own scores.
 class StudentEvaluation {
   const StudentEvaluation({
@@ -120,6 +148,7 @@ class StudentEvaluation {
     required this.scores,
     required this.evaluated,
     required this.submitted,
+    this.unlockRequest,
   });
 
   final int studentId;
@@ -128,6 +157,11 @@ class StudentEvaluation {
   final List<Score> scores;
   final bool evaluated;
   final bool submitted;
+  final UnlockRequestInfo? unlockRequest;
+
+  /// Submitted scores can be reopened only through a request, one at a time.
+  bool get canRequestUnlock =>
+      submitted && !(unlockRequest?.isPending ?? false);
 
   Score? scoreFor(int criterionId) {
     for (final s in scores) {
@@ -146,6 +180,10 @@ class StudentEvaluation {
       scores: (json['scores'] as List<dynamic>? ?? const [])
           .map((s) => Score.fromJson(s as Map<String, dynamic>))
           .toList(),
+      unlockRequest: json['unlock_request'] is Map<String, dynamic>
+          ? UnlockRequestInfo.fromJson(
+              json['unlock_request'] as Map<String, dynamic>)
+          : null,
     );
   }
 }
@@ -158,6 +196,7 @@ class ProjectDetail {
     required this.status,
     required this.criteria,
     required this.students,
+    this.resultsPublished = false,
     this.description,
     this.advisorName,
     this.examDateTime,
@@ -168,6 +207,9 @@ class ProjectDetail {
   final String status;
   final List<Criterion> criteria;
   final List<StudentEvaluation> students;
+
+  /// Published results are final: no scores can be reopened.
+  final bool resultsPublished;
   final String? description;
   final String? advisorName;
   final DateTime? examDateTime;
@@ -182,6 +224,7 @@ class ProjectDetail {
       description: json['description'] as String?,
       advisorName: json['advisor_name'] as String?,
       examDateTime: _parseDate(json['exam_datetime']),
+      resultsPublished: json['results_published'] as bool? ?? false,
       criteria: (json['criteria'] as List<dynamic>? ?? const [])
           .map((c) => Criterion.fromJson(c as Map<String, dynamic>))
           .toList(),

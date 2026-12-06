@@ -5,6 +5,7 @@ import '../models/project.dart';
 import '../services/api_client.dart';
 import '../services/app_services.dart';
 import '../utils/formatters.dart';
+import '../widgets/common.dart';
 import '../widgets/grading_form.dart';
 import '../widgets/status_badge.dart';
 
@@ -63,6 +64,31 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     }
   }
 
+  Future<void> _requestUnlock(StudentEvaluation student) async {
+    final services = AppServices.of(context);
+    final reason = await askForText(
+      context,
+      title: 'Request unlock',
+      label: 'Reason',
+      hint: 'Why do the scores of ${student.name} need to change?',
+      confirmLabel: 'Send request',
+      minLength: 10,
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await services.jury.requestUnlock(
+          projectId: widget.projectId,
+          studentId: student.studentId,
+          reason: reason);
+      if (!mounted) return;
+      showMessage(context,
+          'Request sent. The scores stay locked until an administrator approves it.');
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,32 +139,101 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              leading: CircleAvatar(
-                backgroundColor:
-                    (s.submitted ? AppColors.success : AppColors.primary)
-                        .withAlpha(30),
-                child: Icon(
-                  s.submitted ? Icons.check : Icons.person_outline,
-                  color: s.submitted ? AppColors.success : AppColors.primary,
+            child: Column(
+              children: [
+                ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  leading: CircleAvatar(
+                    backgroundColor:
+                        (s.submitted ? AppColors.success : AppColors.primary)
+                            .withAlpha(30),
+                    child: Icon(
+                      s.submitted ? Icons.check : Icons.person_outline,
+                      color:
+                          s.submitted ? AppColors.success : AppColors.primary,
+                    ),
+                  ),
+                  title: Text(s.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(s.username),
+                  trailing: StatusBadge.forStudent(
+                      submitted: s.submitted, hasScores: s.scores.isNotEmpty),
+                  onTap: () => _openGrading(s),
                 ),
-              ),
-              title: Text(s.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(s.username),
-              trailing: StatusBadge.forStudent(
-                  submitted: s.submitted, hasScores: s.scores.isNotEmpty),
-              onTap: () => _openGrading(s),
+                _UnlockRow(
+                  student: s,
+                  resultsPublished: project.resultsPublished,
+                  onRequest: () => _requestUnlock(s),
+                ),
+              ],
             ),
           ),
         const SizedBox(height: 8),
         Text(
-          'Tap a member to enter scores. Drafts can be changed; submitted scores are locked.',
+          project.resultsPublished
+              ? 'Results of this project are published and final.'
+              : 'Tap a member to enter scores. Drafts can be changed; submitted scores are locked and can be reopened only with an approved unlock request.',
           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
       ],
+    );
+  }
+}
+
+/// Unlock request status of a submitted student, and the action to ask for one.
+class _UnlockRow extends StatelessWidget {
+  const _UnlockRow(
+      {required this.student,
+      required this.resultsPublished,
+      required this.onRequest});
+
+  final StudentEvaluation student;
+  final bool resultsPublished;
+  final VoidCallback onRequest;
+
+  @override
+  Widget build(BuildContext context) {
+    final request = student.unlockRequest;
+    final canRequest = student.canRequestUnlock && !resultsPublished;
+
+    String? text;
+    var color = AppColors.locked;
+    if (request != null && request.isPending) {
+      text = 'Unlock requested – waiting for approval';
+      color = AppColors.pending;
+    } else if (request != null && request.status == 'Rejected') {
+      text = 'Unlock request rejected'
+          '${request.resolutionNote == null ? '' : ': ${request.resolutionNote}'}';
+      color = AppColors.primary;
+    } else if (request != null &&
+        request.status == 'Approved' &&
+        !student.submitted) {
+      text = 'Unlock approved – scores can be changed';
+      color = AppColors.success;
+    }
+    if (text == null && !canRequest) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+      child: Row(
+        children: [
+          if (text != null) ...[
+            Icon(Icons.info_outline, size: 14, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+                child:
+                    Text(text, style: TextStyle(fontSize: 12, color: color))),
+          ] else
+            const Spacer(),
+          if (canRequest)
+            TextButton.icon(
+              onPressed: onRequest,
+              icon: const Icon(Icons.lock_open, size: 16),
+              label: const Text('Request unlock'),
+            ),
+        ],
+      ),
     );
   }
 }

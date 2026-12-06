@@ -38,3 +38,9 @@ String normaliseServerUrl(String input) {
   }
   return url;
 }
+
+/// A final score with at most two decimals: 84.5 -> "84.5", 90 -> "90".
+String formatScore(double score) {
+  final fixed = score.toStringAsFixed(2);
+  return fixed.replaceFirst(RegExp(r'\.?0+$'), '');
+}

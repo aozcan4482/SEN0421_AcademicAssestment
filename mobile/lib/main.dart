@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'config/app_theme.dart';
+import 'screens/admin/admin_home_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/server_settings_screen.dart';
 import 'screens/startup_screen.dart';
+import 'screens/student_results_screen.dart';
+import 'services/admin_service.dart';
 import 'services/api_client.dart';
 import 'services/app_services.dart';
 import 'services/auth_service.dart';
 import 'services/jury_service.dart';
 import 'services/session_store.dart';
+import 'services/student_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,8 +22,17 @@ Future<void> main() async {
   final api = ApiClient(baseUrl: store.serverUrl);
   final auth = AuthService(api, store);
   final jury = JuryService(api);
+  final student = StudentService(api);
+  final admin = AdminService(api);
 
-  runApp(AcademicAssessmentApp(api: api, store: store, auth: auth, jury: jury));
+  runApp(AcademicAssessmentApp(
+    api: api,
+    store: store,
+    auth: auth,
+    jury: jury,
+    student: student,
+    admin: admin,
+  ));
 }
 
 class AcademicAssessmentApp extends StatefulWidget {
@@ -29,12 +42,16 @@ class AcademicAssessmentApp extends StatefulWidget {
     required this.store,
     required this.auth,
     required this.jury,
+    required this.student,
+    required this.admin,
   });
 
   final ApiClient api;
   final SessionStore store;
   final AuthService auth;
   final JuryService jury;
+  final StudentService student;
+  final AdminService admin;
 
   @override
   State<AcademicAssessmentApp> createState() => _AcademicAssessmentAppState();
@@ -66,6 +83,8 @@ class _AcademicAssessmentAppState extends State<AcademicAssessmentApp> {
       store: widget.store,
       auth: widget.auth,
       jury: widget.jury,
+      student: widget.student,
+      admin: widget.admin,
       child: MaterialApp(
         title: 'Academic Assessment',
         debugShowCheckedModeBanner: false,
@@ -77,6 +96,8 @@ class _AcademicAssessmentAppState extends State<AcademicAssessmentApp> {
           StartupScreen.route: (_) => const StartupScreen(),
           LoginScreen.route: (_) => const LoginScreen(),
           HomeScreen.route: (_) => const HomeScreen(),
+          StudentResultsScreen.route: (_) => const StudentResultsScreen(),
+          AdminHomeScreen.route: (_) => const AdminHomeScreen(),
           ServerSettingsScreen.route: (_) => const ServerSettingsScreen(),
         },
       ),
