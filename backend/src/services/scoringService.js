@@ -16,6 +16,7 @@
  * verified exhaustively by unit tests.
  */
 const db = require('../db/pool');
+const auditRepository = require('../repositories/auditRepository');
 const HttpError = require('../utils/HttpError');
 
 /**
@@ -73,10 +74,13 @@ function calculateStudentScore(evaluations, criteria) {
 async function calculateProjectResults(projectId, actorUserId) {
   return db.withActor(actorUserId, async (client) => {
     const project = await client.query(
-      'SELECT project_id, status FROM projects WHERE project_id = $1 FOR UPDATE',
+      'SELECT project_id, status, results_published FROM projects WHERE project_id = $1 FOR UPDATE',
       [projectId]
     );
     if (project.rowCount === 0) throw new HttpError(404, 'Project not found');
+    if (project.rows[0].results_published) {
+      throw new HttpError(409, 'Results of this project are already published and final');
+    }
     if (!['Completed', 'Finalized'].includes(project.rows[0].status)) {
       throw new HttpError(
         409,
@@ -119,6 +123,17 @@ async function calculateProjectResults(projectId, actorUserId) {
       }
       results.push({ student_id: member.student_id, name: member.name, ...result });
     }
+    await auditRepository.insert(
+      {
+        actorUserId,
+        action: 'RESULTS_CALCULATED',
+        entityType: 'project',
+        entityId: projectId,
+        projectId,
+        newValue: results.map((r) => ({ student_id: r.student_id, final_score: r.finalScore })),
+      },
+      client
+    );
     return { project_id: projectId, results };
   });
 }

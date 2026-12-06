@@ -2,6 +2,12 @@
 
 const db = require('../db/pool');
 
+// node-postgres sends JavaScript arrays as PostgreSQL arrays, not JSON, so
+// values for the JSONB columns are serialised explicitly.
+function toJson(value) {
+  return value === undefined || value === null ? null : JSON.stringify(value);
+}
+
 /**
  * Appends one entry to the audit log. Hashing and chaining are done by the
  * database trigger; the application can only insert, never change entries.
@@ -22,9 +28,9 @@ async function insert(entry, client = db) {
       entry.projectId ?? null,
       entry.studentId ?? null,
       entry.criteriaId ?? null,
-      entry.oldValue ?? null,
-      entry.newValue ?? null,
-      entry.details ?? null,
+      toJson(entry.oldValue),
+      toJson(entry.newValue),
+      toJson(entry.details),
     ]
   );
 }

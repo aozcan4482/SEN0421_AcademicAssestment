@@ -20,5 +20,11 @@ router.put(
   requireJuryAssignment(),
   juryController.saveEvaluation
 );
+router.post(
+  '/projects/:projectId/students/:studentId/unlock-requests',
+  requireJuryAssignment(),
+  juryController.requestUnlock
+);
+router.get('/unlock-requests', juryController.listUnlockRequests);
 
 module.exports = router;

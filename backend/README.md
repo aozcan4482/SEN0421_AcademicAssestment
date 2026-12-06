@@ -78,17 +78,23 @@ signs in with that password. The server refuses to start in mock mode when
 
 ## Endpoints
 
-| Method | Path                                                           | Access          | Description                                                            |
-| ------ | -------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------- |
-| GET    | `/api/health`                                                  | Public          | `200` if the API and database are up, `503` if not                     |
-| POST   | `/api/auth/login`                                              | Public          | `{ username, password }` → `{ token, user }`                           |
-| GET    | `/api/auth/me`                                                 | Signed in       | Profile of the signed-in user                                          |
-| GET    | `/api/criteria`                                                | Signed in       | Evaluation criteria and their weights                                  |
-| GET    | `/api/jury/projects`                                           | Jury            | Projects assigned to the jury member, with member progress             |
-| GET    | `/api/jury/projects/:projectId`                                | Jury (assigned) | Project, criteria and the jury member's own scores per student         |
-| PUT    | `/api/jury/projects/:projectId/students/:studentId/evaluation` | Jury (assigned) | Save a student's scores as draft, or submit them with `"submit": true` |
-| GET    | `/api/admin/audit-log`                                         | Admin           | Audit entries, newest first (`?limit=&before=`)                        |
-| GET    | `/api/admin/audit-log/verify`                                  | Admin           | Recomputes the hash chain; `intact: false` reveals tampering           |
+| Method | Path                                                                | Access          | Description                                                                        |
+| ------ | ------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------- |
+| GET    | `/api/health`                                                       | Public          | `200` if the API and database are up, `503` if not                                 |
+| POST   | `/api/auth/login`                                                   | Public          | `{ username, password }` → `{ token, user }`                                       |
+| GET    | `/api/auth/me`                                                      | Signed in       | Profile of the signed-in user                                                      |
+| GET    | `/api/criteria`                                                     | Signed in       | Evaluation criteria and their weights                                              |
+| GET    | `/api/jury/projects`                                                | Jury            | Projects assigned to the jury member, with member progress                         |
+| GET    | `/api/jury/projects/:projectId`                                     | Jury (assigned) | Project, criteria and the jury member's own scores per student                     |
+| PUT    | `/api/jury/projects/:projectId/students/:studentId/evaluation`      | Jury (assigned) | Save a student's scores as draft, or submit them with `"submit": true`             |
+| POST   | `/api/jury/projects/:projectId/students/:studentId/unlock-requests` | Jury (assigned) | Ask to reopen submitted scores of a student (`{ reason }`, 10–1000 characters)     |
+| GET    | `/api/jury/unlock-requests`                                         | Jury            | The jury member's own unlock requests                                              |
+| GET    | `/api/admin/audit-log`                                              | Admin           | Audit entries, newest first (`?limit=&before=`)                                    |
+| GET    | `/api/admin/audit-log/verify`                                       | Admin           | Recomputes the hash chain; `intact: false` reveals tampering                       |
+| GET    | `/api/admin/projects/:projectId/results`                            | Admin           | Stored final results and publication status                                        |
+| POST   | `/api/admin/projects/:projectId/results`                            | Admin           | Calculates and stores the weighted final scores (after all jury members submitted) |
+| POST   | `/api/admin/projects/:projectId/results/publish`                    | Admin           | Publishes the results to students; published results are final                     |
+| GET    | `/api/student/results`                                              | Student         | The student's projects; the final score appears once results are published         |
 
 ### Score entry
 
@@ -118,6 +124,29 @@ Errors are always returned as `{ "error": "<message>" }`. Internal details
 ```powershell
 curl http://localhost:3000/api/health
 ```
+
+## Submit-and-Lock and unlock requests
+
+Submitted scores are locked **by the database**: any change to a submitted
+row is refused unless the transaction carries an approved, not yet used
+unlock request for the same jury member, project and student
+(`app.unlock_request_id`). Even then the only allowed change is reopening the
+row; the scores are edited afterwards as a normal draft and submitted again.
+
+1. The jury member asks for an unlock with a reason.
+2. An administrator approves or rejects it.
+3. On approval the student's scores are reopened for that jury member.
+
+Every step is written to the audit log (`UNLOCK_REQUESTED`, `UNLOCK_APPROVED`
+/ `UNLOCK_REJECTED`, `EVALUATION_UNLOCK`). No request can be made once the
+project's results are published.
+
+## Result publication
+
+Results are calculated after all jury members have submitted, then published
+by an administrator. Students see their final score only after publication.
+Published results are final: recalculation is refused and the database
+rejects any change to `final_results` of a published project.
 
 ## Scoring
 

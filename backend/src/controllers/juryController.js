@@ -1,6 +1,7 @@
 'use strict';
 
 const evaluationService = require('../services/evaluationService');
+const unlockService = require('../services/unlockService');
 
 /** GET /api/jury/projects */
 async function listProjects(req, res) {
@@ -26,4 +27,23 @@ async function saveEvaluation(req, res) {
   res.json(project);
 }
 
-module.exports = { listProjects, getProject, saveEvaluation };
+/**
+ * POST /api/jury/projects/:projectId/students/:studentId/unlock-requests
+ * Body: { reason }
+ */
+async function requestUnlock(req, res) {
+  const request = await unlockService.requestUnlock(
+    req.user.userId,
+    req.projectId,
+    Number(req.params.studentId),
+    req.body
+  );
+  res.status(201).json(request);
+}
+
+/** GET /api/jury/unlock-requests - the jury member's own requests. */
+async function listUnlockRequests(req, res) {
+  res.json(await unlockService.listForJury(req.user.userId));
+}
+
+module.exports = { listProjects, getProject, saveEvaluation, requestUnlock, listUnlockRequests };

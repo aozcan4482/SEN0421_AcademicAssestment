@@ -15,6 +15,7 @@ const db = require('../db/pool');
 const criteriaRepository = require('../repositories/criteriaRepository');
 const juryRepository = require('../repositories/juryRepository');
 const evaluationRepository = require('../repositories/evaluationRepository');
+const unlockRepository = require('../repositories/unlockRepository');
 const HttpError = require('../utils/HttpError');
 
 const MAX_COMMENT_LENGTH = 1000;
@@ -65,16 +66,18 @@ function listAssignedProjects(juryId) {
 
 /** Project detail with the criteria and the jury member's own scores per student. */
 async function getProjectForJury(juryId, projectId) {
-  const [project, members, criteria, scores] = await Promise.all([
+  const [project, members, criteria, scores, unlocks] = await Promise.all([
     juryRepository.findProject(projectId),
     juryRepository.findMembers(projectId),
     criteriaRepository.findAll(),
     juryRepository.findOwnScores(juryId, projectId),
+    unlockRepository.latestForJuryProject(juryId, projectId),
   ]);
   if (!project) throw new HttpError(404, 'Project not found');
 
   const students = members.map((member) => {
     const own = scores.filter((s) => s.student_id === member.student_id);
+    const unlock = unlocks.find((u) => u.student_id === member.student_id);
     return {
       ...member,
       scores: own.map((s) => ({
@@ -84,6 +87,15 @@ async function getProjectForJury(juryId, projectId) {
       })),
       evaluated: own.length === criteria.length,
       submitted: own.length === criteria.length && own.every((s) => s.is_submitted),
+      // Latest unlock request of this jury member for the student, if any.
+      unlock_request: unlock
+        ? {
+            request_id: unlock.request_id,
+            status: unlock.status,
+            requested_at: unlock.requested_at,
+            resolution_note: unlock.resolution_note,
+          }
+        : null,
     };
   });
   return { ...project, criteria, students };
