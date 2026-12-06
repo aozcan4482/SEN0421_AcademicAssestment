@@ -54,7 +54,7 @@ async function findAssignedProjects(juryId) {
 async function findProject(projectId) {
   const { rows } = await db.query(
     `SELECT p.project_id, p.project_name, p.description, p.exam_datetime, p.status,
-            adv.name AS advisor_name
+            p.results_published, adv.name AS advisor_name
        FROM projects p
        LEFT JOIN users adv ON adv.user_id = p.advisor_id
       WHERE p.project_id = $1`,
