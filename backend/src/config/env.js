@@ -40,6 +40,25 @@ if (catsMode === 'mock' && env === 'production') {
   throw new Error('CATS_MODE=mock is not allowed when NODE_ENV=production.');
 }
 
+// Question generation (WP-14). "mock" needs no account or key and is the
+// default, so development, tests and CI run without any external service.
+const aiProvider = (process.env.AI_PROVIDER || 'mock').toLowerCase();
+const AI_DEFAULT_MODELS = {
+  mock: 'rule-based-v1',
+  gemini: 'gemini-2.5-flash',
+  openai_compatible: '',
+};
+if (!(aiProvider in AI_DEFAULT_MODELS)) {
+  throw new Error('AI_PROVIDER must be "mock", "gemini" or "openai_compatible".');
+}
+const aiModel = process.env.AI_MODEL || AI_DEFAULT_MODELS[aiProvider];
+if (aiProvider === 'gemini' && !process.env.AI_API_KEY) {
+  throw new Error('AI_PROVIDER=gemini requires AI_API_KEY.');
+}
+if (aiProvider === 'openai_compatible' && (!process.env.AI_BASE_URL || !aiModel)) {
+  throw new Error('AI_PROVIDER=openai_compatible requires AI_BASE_URL and AI_MODEL.');
+}
+
 module.exports = Object.freeze({
   env,
   server: {
@@ -66,6 +85,16 @@ module.exports = Object.freeze({
     // Outside the source tree served by the API; never exposed as static files.
     dir: path.resolve(BACKEND_ROOT, process.env.UPLOAD_DIR || 'storage/uploads'),
     maxBytes: toInt(process.env.UPLOAD_MAX_MB, 10) * 1024 * 1024,
+  },
+  ai: {
+    provider: aiProvider,
+    model: aiModel,
+    apiKey: process.env.AI_API_KEY || '',
+    baseUrl: (
+      process.env.AI_BASE_URL ||
+      (aiProvider === 'gemini' ? 'https://generativelanguage.googleapis.com/v1beta' : '')
+    ).replace(/\/+$/, ''),
+    timeoutMs: toInt(process.env.AI_TIMEOUT_MS, 60000),
   },
   cats: {
     mode: catsMode,

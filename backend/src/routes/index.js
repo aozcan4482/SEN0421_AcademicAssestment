@@ -13,6 +13,7 @@ const authRoutes = require('./auth.routes');
 const adminRoutes = require('./admin.routes');
 const juryRoutes = require('./jury.routes');
 const studentRoutes = require('./student.routes');
+const auditRoutes = require('./audit.routes');
 
 const router = express.Router();
 
@@ -25,5 +26,6 @@ router.get('/criteria', authenticate, criteriaController.list);
 router.use('/admin', adminRoutes);
 router.use('/jury', juryRoutes);
 router.use('/student', studentRoutes);
+router.use('/audit', auditRoutes);
 
 module.exports = router;

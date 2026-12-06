@@ -19,3 +19,9 @@ process.env.DB_HOST ||= 'localhost';
 process.env.DB_NAME ||= 'academic_assessment';
 process.env.DB_USER ||= 'aams_app';
 process.env.DB_PASSWORD ||= 'not-used-by-unit-tests';
+// Question generation always uses the built-in generator in tests: no
+// network calls and no API keys, whatever backend/.env contains.
+process.env.AI_PROVIDER = 'mock';
+process.env.AI_MODEL = '';
+process.env.AI_API_KEY = '';
+process.env.AI_BASE_URL = '';
