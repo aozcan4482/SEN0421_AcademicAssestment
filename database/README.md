@@ -47,7 +47,7 @@ If PowerShell blocks the script, allow local scripts for the current session:
 
 | Rule | Mechanism |
 |---|---|
-| Role is Admin, Jury or Student | `CHECK` on `users.role` |
+| Role is Admin, Jury, Student or Auditor | `CHECK` on `users.role` |
 | Only local Admin accounts store a password hash | `CHECK users_password_only_for_admin` |
 | Score between 0 and 100 | `CHECK` on `evaluations.score` |
 | Each jury scores each student once per criterion | `UNIQUE (jury_id, project_id, student_id, criteria_id)` |
@@ -61,6 +61,10 @@ If PowerShell blocks the script, allow local scripts for the current session:
 | Submitted scores cannot be changed or deleted (Submit-and-Lock) | Trigger `trg_evaluations_submit_lock`; only an approved unlock request reopens them |
 | One open unlock request per jury member and student | Partial unique index `uq_unlock_requests_pending` |
 | Published results cannot be changed | Trigger `trg_final_results_published` |
+| A regulation version is uploaded once | `UNIQUE (title, version)` on `regulations` |
+| An audit question belongs to a clause of its own regulation | Trigger `trg_audit_questions_clause` |
+| An automatic question always names its check | `CHECK audit_questions_auto_has_check` |
+| Approved question sets cannot be changed | Trigger `trg_audit_questions_frozen` |
 | Deleting a project removes its members, assignments, evaluations and results | `ON DELETE CASCADE` |
 
 ## Reset (development only)
