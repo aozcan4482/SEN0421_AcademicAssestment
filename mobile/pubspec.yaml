@@ -1,7 +1,7 @@
 name: academic_assessment
 description: Mobile client of the Academic Assessment & Audit Management System.
 publish_to: 'none'
-version: 0.3.0+3
+version: 1.0.0+4
 
 environment:
   sdk: ^3.5.0
@@ -10,6 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.2
+  http_parser: ^4.0.2
+  file_picker: ^10.3.3
   material_ui: ^1.11.1
   flutter_secure_storage: ^9.2.2
   shared_preferences: ^2.3.2
