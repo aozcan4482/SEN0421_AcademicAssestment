@@ -120,8 +120,27 @@ function generate(clauses) {
   return { sections: [...sections].map(([title, questions]) => ({ title, questions })) };
 }
 
+/** Rule-based CAPA suggestion: the same structure for every finding. */
+function suggestCapa(findings) {
+  return {
+    items: findings.map((f) => {
+      const tr = TURKISH.test(`${f.clause_text} ${f.question}`);
+      return {
+        ref: f.ref,
+        root_cause: tr
+          ? `Madde ${f.clause_no} gereği süreçte izlenmiyor; uygulamayı kontrol eden bir adım veya sorumlu tanımlı değil.`
+          : `The requirement of clause ${f.clause_no} is not monitored in the process; no step or owner checks it.`,
+        action: tr
+          ? `Madde ${f.clause_no} için süreç adımı ve sorumlu tanımlanmalı, ilgili kayıtlar düzeltilmeli ve sistemde kontrol edilmelidir.`
+          : `Define a process step and an owner for clause ${f.clause_no}, correct the affected records and check them in the system.`,
+      };
+    }),
+  };
+}
+
 async function complete(prompt, options) {
+  if (options.task === 'capa') return JSON.stringify(suggestCapa(options.findings));
   return JSON.stringify(generate(options.clauses));
 }
 
-module.exports = { complete, generate };
+module.exports = { complete, generate, suggestCapa };

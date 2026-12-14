@@ -128,6 +128,14 @@ signs in with that password. The server refuses to start in mock mode when
 | POST   | `/api/audits/:auditId/run-checks`                                   | Auditor (own)   | Runs every automatic check on the projects in scope and stores the results         |
 | PUT    | `/api/audits/:auditId/answers/:questionId`                          | Auditor (own)   | Answers a manual question: `compliant`, `nonconforming`, `not_applicable`, note    |
 | POST   | `/api/audits/:auditId/complete`                                     | Auditor (own)   | In Progress → Completed; every question must be answered                           |
+| GET    | `/api/audits/:auditId/findings`                                     | Admin, Auditor  | Findings of the audit with their CAPA tasks                                        |
+| PATCH  | `/api/audits/findings/:findingId`                                   | Auditor (own)   | Changes severity (`major`, `minor`, `observation`) or description                  |
+| POST   | `/api/audits/:auditId/close`                                        | Auditor (own)   | Completed → Closed; every CAPA task must be Verified                               |
+| GET    | `/api/capa?mine=&overdue=&state=`                                   | Admin, Auditor  | CAPA tasks with `overdue` / `due_soon` flags; auditors see their audits' tasks     |
+| GET    | `/api/capa/:capaId`                                                 | Admin, Auditor  | Task with its progress notes                                                       |
+| PATCH  | `/api/capa/:capaId`                                                 | Admin, Auditor  | Edits root cause, action, owner (an administrator) and due date                    |
+| POST   | `/api/capa/:capaId/progress`                                        | Owner           | Progress note, optionally `state`: `In Progress` or `Completed`                    |
+| POST   | `/api/capa/:capaId/verify` · `/reopen`                              | Auditor (own)   | Verifies or reopens a completed task (note required)                               |
 
 ### Score entry
 
@@ -265,6 +273,22 @@ The provider, model and prompt version are stored with every question set.
 
 Answers can only change while the audit is In Progress; the database enforces
 this as well. Every step is written to the audit log.
+
+## Findings and CAPA (DÖF)
+
+- When an audit is **completed**, every nonconforming answer becomes a
+  **finding** linked to its question and clause, and a **CAPA task** is opened
+  for it. The root cause and action are suggested by the AI provider from the
+  clause, the question and the finding text only; if the provider is not
+  available a neutral template is used, so no task is lost.
+- The auditor sets the severity and edits the suggestion, and assigns an
+  administrator as owner with a due date.
+- States: `Open → In Progress → Completed → Verified`, or `Completed → Reopened
+→ In Progress`. The owner moves the task up to Completed and records progress
+  notes; only the auditor verifies or reopens it.
+- Tasks past their due date are flagged `overdue`, tasks due within three days
+  `due_soon`; the app shows them to their owners.
+- The audit is **closed** only when every CAPA task is Verified.
 
 ## Result publication
 

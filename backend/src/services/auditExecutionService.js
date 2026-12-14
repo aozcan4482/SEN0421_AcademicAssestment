@@ -17,6 +17,7 @@
 const db = require('../db/pool');
 const auditRepository = require('../repositories/auditRepository');
 const { runCheck } = require('./audit/checkRunner');
+const findingService = require('./findingService');
 const HttpError = require('../utils/HttpError');
 
 const AUDIT_COLUMNS = `a.audit_id, a.title, a.question_set_id, a.auditor_id, u.name AS auditor_name,
@@ -163,7 +164,8 @@ async function get(auditId, user) {
   const audit = await findAudit(db, auditId);
   if (user) assertCanView(audit, user);
   const questions = await questionsWithAnswers(db, audit);
-  return { audit, summary: summarise(questions), questions };
+  const findings = await findingService.listForAudit(auditId);
+  return { audit, summary: summarise(questions), questions, findings };
 }
 
 async function start(auditId, user) {
@@ -268,6 +270,13 @@ async function answer(auditId, questionId, data, user) {
 }
 
 async function complete(auditId, user) {
+  const pre = await findAudit(db, auditId);
+  assertConducts(pre, user);
+  if (pre.status !== 'In Progress') {
+    throw new HttpError(409, 'Answers can only be recorded while the audit is In Progress');
+  }
+  // AI suggestions are prepared before the transaction, so no lock is held while waiting.
+  const suggestions = await findingService.prepareSuggestions(auditId);
   await db.withActor(user.userId, async (client) => {
     const audit = await lockInProgress(client, auditId, user);
     const summary = summarise(await questionsWithAnswers(client, audit));
@@ -282,7 +291,8 @@ async function complete(auditId, user) {
         WHERE audit_id = $1`,
       [auditId, summary.compliance_rate]
     );
-    await log(client, user.userId, 'AUDIT_COMPLETED', auditId, summary);
+    const findings = await findingService.createForAudit(client, auditId, user.userId, suggestions);
+    await log(client, user.userId, 'AUDIT_COMPLETED', auditId, { ...summary, findings });
   });
   return get(auditId, user);
 }
