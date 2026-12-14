@@ -3,6 +3,7 @@ import 'package:academic_assessment/models/project.dart';
 import 'package:academic_assessment/models/student_result.dart';
 import 'package:academic_assessment/models/user.dart';
 import 'package:academic_assessment/screens/admin/admin_home_screen.dart';
+import 'package:academic_assessment/screens/audit/auditor_home_screen.dart';
 import 'package:academic_assessment/screens/home_screen.dart';
 import 'package:academic_assessment/screens/role_routes.dart';
 import 'package:academic_assessment/screens/student_results_screen.dart';
@@ -19,8 +20,9 @@ void main() {
       expect(homeRouteFor(_user('Student')), StudentResultsScreen.route);
     });
 
-    test('roles without mobile screens are not let in', () {
-      expect(homeRouteFor(_user('Auditor')), isNull);
+    test('auditors open the audit module; unknown roles are not let in', () {
+      expect(homeRouteFor(_user('Auditor')), AuditorHomeScreen.route);
+      expect(homeRouteFor(_user('Guest')), isNull);
     });
   });
 

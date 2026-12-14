@@ -7,10 +7,12 @@ sign-in the app opens the screens of the user's role:
 |---|---|
 | Jury | Assigned projects, score entry and submission, unlock requests for submitted scores and their status |
 | Student | Own projects; the final score appears once the results are published |
-| Admin | Projects (create, assign team and jury, calculate and publish results), unlock requests (approve / reject with a note), user accounts (register CATS users, deactivate / reactivate) |
+| Admin | Projects (create, assign team and jury, calculate and publish results), unlock requests (approve / reject with a note), user accounts (register CATS users, deactivate / reactivate), **Audit** section (plan audits, regulations, CAPA tasks assigned to them) |
+| Auditor | **Audit** module: upload regulations (PDF/TXT), generate and review question sets with AI and approve them, conduct audits (start, run automatic checks, answer manual questions with evidence, complete, close), findings and CAPA tasks (verify / reopen), save the audit report as PDF |
 
-Auditor accounts use the audit module of the API; the app tells them that
-their account type is not available on mobile yet.
+The audit module has three tabs - Audits, Regulations, CAPA. CAPA owners
+(administrators) record progress notes and evidence and move their tasks to
+In Progress and Completed; overdue tasks are highlighted.
 
 ## Structure
 
@@ -26,14 +28,16 @@ lib/
     jury_service.dart       Assigned projects, score entry, unlock requests
     student_service.dart    Student's projects and published results
     admin_service.dart      Projects, assignments, results, unlock requests, users
+    audit_service.dart      Regulations, question sets, audits, findings, CAPA
     app_services.dart       Makes the services available to all screens
   screens/
     role_routes.dart        First screen of each role
     home_screen.dart        Jury: assigned projects
     evaluation_screen.dart  Jury: members, grading, unlock requests
     student_results_screen.dart
-    admin/                  Admin home (projects, unlock requests, users),
+    admin/                  Admin home (projects, unlock requests, users, audit),
                             project detail, new project
+    audit/                  Auditor home and the audit module screens
   widgets/                  Grading form, status badge, user picker, dialogs
   utils/formatters.dart     Date formatting, score and URL validation
 test/                       Unit and widget tests
@@ -64,7 +68,8 @@ Use **Test connection** to check that the API and database are reachable.
 
 For local development without CATS accounts, start the backend with
 `CATS_MODE=mock` and sign in with the configured `CATS_MOCK_PASSWORD` as a
-demo jury (`jury.demo1`) or student (`student.d1`) account. The `admin`
+demo jury (`jury.demo1`), student (`student.d1`) or auditor (`auditor.demo`)
+account. The `admin`
 account uses its local password (`npm run set-admin-password` in `backend`).
 
 ## Security

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/common.dart';
+import '../audit/audit_module_view.dart';
 import 'admin_projects_tab.dart';
 import 'admin_unlock_tab.dart';
 import 'admin_users_tab.dart';
@@ -18,7 +19,7 @@ class AdminHomeScreen extends StatefulWidget {
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   int _tab = 0;
 
-  static const _titles = ['Projects', 'Unlock Requests', 'Users'];
+  static const _titles = ['Projects', 'Unlock Requests', 'Users', 'Audit'];
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +35,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           AdminProjectsTab(),
           AdminUnlockTab(),
           AdminUsersTab(),
+          AuditModuleView(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -52,6 +54,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               icon: Icon(Icons.people_outline),
               selectedIcon: Icon(Icons.people),
               label: 'Users'),
+          NavigationDestination(
+              icon: Icon(Icons.fact_check_outlined),
+              selectedIcon: Icon(Icons.fact_check),
+              label: 'Audit'),
         ],
       ),
     );

@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'config/app_theme.dart';
 import 'screens/admin/admin_home_screen.dart';
+import 'screens/audit/auditor_home_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/server_settings_screen.dart';
 import 'screens/startup_screen.dart';
 import 'screens/student_results_screen.dart';
 import 'services/admin_service.dart';
+import 'services/audit_service.dart';
 import 'services/api_client.dart';
 import 'services/app_services.dart';
 import 'services/auth_service.dart';
@@ -24,6 +26,7 @@ Future<void> main() async {
   final jury = JuryService(api);
   final student = StudentService(api);
   final admin = AdminService(api);
+  final audit = AuditService(api);
 
   runApp(AcademicAssessmentApp(
     api: api,
@@ -32,6 +35,7 @@ Future<void> main() async {
     jury: jury,
     student: student,
     admin: admin,
+    audit: audit,
   ));
 }
 
@@ -44,6 +48,7 @@ class AcademicAssessmentApp extends StatefulWidget {
     required this.jury,
     required this.student,
     required this.admin,
+    required this.audit,
   });
 
   final ApiClient api;
@@ -52,6 +57,7 @@ class AcademicAssessmentApp extends StatefulWidget {
   final JuryService jury;
   final StudentService student;
   final AdminService admin;
+  final AuditService audit;
 
   @override
   State<AcademicAssessmentApp> createState() => _AcademicAssessmentAppState();
@@ -85,6 +91,7 @@ class _AcademicAssessmentAppState extends State<AcademicAssessmentApp> {
       jury: widget.jury,
       student: widget.student,
       admin: widget.admin,
+      audit: widget.audit,
       child: MaterialApp(
         title: 'Academic Assessment',
         debugShowCheckedModeBanner: false,
@@ -98,6 +105,7 @@ class _AcademicAssessmentAppState extends State<AcademicAssessmentApp> {
           HomeScreen.route: (_) => const HomeScreen(),
           StudentResultsScreen.route: (_) => const StudentResultsScreen(),
           AdminHomeScreen.route: (_) => const AdminHomeScreen(),
+          AuditorHomeScreen.route: (_) => const AuditorHomeScreen(),
           ServerSettingsScreen.route: (_) => const ServerSettingsScreen(),
         },
       ),

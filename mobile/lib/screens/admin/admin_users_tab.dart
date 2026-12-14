@@ -74,6 +74,8 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
+        // Unique tags: several tabs with buttons stay in the tree.
+        heroTag: 'register-user',
         onPressed: _create,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

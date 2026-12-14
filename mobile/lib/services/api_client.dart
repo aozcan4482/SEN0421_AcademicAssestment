@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 /// An error returned by the API or raised while reaching it.
 /// [statusCode] is 0 when the server could not be reached at all.
@@ -67,6 +69,58 @@ class ApiClient {
 
   Future<dynamic> delete(String path) =>
       _send(() => _http.delete(_uri(path), headers: _headers));
+
+  /// Uploads one file as multipart/form-data under the field `file`, with
+  /// optional text [fields]. The content type is derived from the extension
+  /// (the server accepts PDF and plain text).
+  Future<dynamic> upload(String path,
+      {required String fileName,
+      required Uint8List bytes,
+      Map<String, String> fields = const {}}) {
+    return _send(() async {
+      final request = http.MultipartRequest('POST', _uri(path))
+        ..headers.addAll({
+          'Accept': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        })
+        ..fields.addAll(fields)
+        ..files.add(http.MultipartFile.fromBytes('file', bytes,
+            filename: fileName, contentType: contentTypeFor(fileName)));
+      return http.Response.fromStream(await _http.send(request));
+    });
+  }
+
+  /// Downloads a file (e.g. a PDF report) and returns its bytes.
+  Future<Uint8List> getBytes(String path) async {
+    final hadToken = token != null;
+    http.Response response;
+    try {
+      response = await _http.get(_uri(path), headers: {
+        if (token != null) 'Authorization': 'Bearer $token',
+      }).timeout(timeout);
+    } on TimeoutException {
+      throw const ApiException(0, 'The server did not respond in time.');
+    } catch (_) {
+      throw const ApiException(0,
+          'Cannot reach the server. Check the server address and your network.');
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
+    final body = _decode(response.body);
+    if (response.statusCode == 401 && hadToken) onUnauthorized?.call();
+    throw ApiException(
+        response.statusCode,
+        body is Map<String, dynamic> && body['error'] is String
+            ? body['error'] as String
+            : 'Request failed (${response.statusCode}).');
+  }
+
+  /// MIME type of an upload, from its extension.
+  static MediaType contentTypeFor(String fileName) =>
+      fileName.toLowerCase().endsWith('.pdf')
+          ? MediaType('application', 'pdf')
+          : MediaType('text', 'plain');
 
   Future<dynamic> _send(Future<http.Response> Function() request) async {
     final hadToken = token != null;

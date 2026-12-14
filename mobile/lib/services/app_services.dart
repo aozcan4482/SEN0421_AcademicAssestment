@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'admin_service.dart';
 import 'api_client.dart';
+import 'audit_service.dart';
 import 'auth_service.dart';
 import 'jury_service.dart';
 import 'session_store.dart';
@@ -18,6 +19,7 @@ class AppServices extends InheritedWidget {
     required this.jury,
     required this.student,
     required this.admin,
+    required this.audit,
     required super.child,
   });
 
@@ -27,6 +29,7 @@ class AppServices extends InheritedWidget {
   final JuryService jury;
   final StudentService student;
   final AdminService admin;
+  final AuditService audit;
 
   static AppServices of(BuildContext context) {
     final services = context.dependOnInheritedWidgetOfExactType<AppServices>();

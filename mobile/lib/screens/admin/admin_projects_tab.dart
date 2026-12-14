@@ -69,6 +69,8 @@ class _AdminProjectsTabState extends State<AdminProjectsTab> {
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
+        // Unique tags: several tabs with buttons stay in the tree.
+        heroTag: 'new-project',
         onPressed: _create,
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
