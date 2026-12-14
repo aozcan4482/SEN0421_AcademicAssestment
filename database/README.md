@@ -65,6 +65,9 @@ If PowerShell blocks the script, allow local scripts for the current session:
 | An audit question belongs to a clause of its own regulation | Trigger `trg_audit_questions_clause` |
 | An automatic question always names its check | `CHECK audit_questions_auto_has_check` |
 | Approved question sets cannot be changed | Trigger `trg_audit_questions_frozen` |
+| An audit uses only an approved question set | Trigger `trg_audits_question_set` |
+| Audit answers belong to the audit's questions and change only while it is In Progress | Trigger `trg_audit_answers_rules` |
+| Audit dates follow its status (Planned → In Progress → Completed → Closed) | `CHECK audits_dates_follow_status` |
 | Deleting a project removes its members, assignments, evaluations and results | `ON DELETE CASCADE` |
 
 ## Reset (development only)
