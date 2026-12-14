@@ -1,0 +1,114 @@
+# Continuous delivery: builds the deliverables of a release.
+#
+#   - backend package: API source with production dependencies, database
+#     migrations and seeds, ready to unpack on the server;
+#   - Android application (APK).
+#
+# Runs when a version tag (e.g. v1.0.0) is pushed, or manually from the
+# Actions tab. For a tag, a GitHub Release is created with both files.
+# Secrets (database password, JWT secret, AI key) are never part of the
+# package: they are set in backend/.env on the server (see docs/KURULUM.md).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install production dependencies
+        working-directory: backend
+        run: npm ci --omit=dev
+
+      - name: Create package
+        run: |
+          VERSION="${GITHUB_REF_NAME//\//-}"
+          mkdir -p dist
+          tar -czf "dist/aams-backend-${VERSION}.tar.gz" \
+            backend/src backend/assets backend/scripts backend/node_modules \
+            backend/package.json backend/package-lock.json backend/.env.example backend/README.md \
+            database
+          sha256sum dist/*.tar.gz > dist/backend.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-package
+          path: dist/
+          retention-days: 30
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests before building
+        run: flutter test
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Rename APK
+        run: |
+          VERSION="${GITHUB_REF_NAME//\//-}"
+          mkdir -p ../dist
+          cp build/app/outputs/flutter-apk/app-release.apk "../dist/aams-mobile-${VERSION}.apk"
+          sha256sum ../dist/*.apk > ../dist/apk.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist/
+          retention-days: 30
+
+  publish:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [backend, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.tar.gz
+            dist/*.apk
+            dist/*.sha256
+          generate_release_notes: true

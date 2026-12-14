@@ -7,6 +7,8 @@
 const express = require('express');
 const controller = require('../controllers/auditExecutionController');
 const findings = require('../controllers/findingController');
+const evidence = require('../controllers/evidenceController');
+const { secureUpload } = require('../middleware/upload');
 const authenticate = require('../middleware/authenticate');
 const { requireRole } = require('../middleware/authorize');
 const { validateRequest, idParams } = require('../middleware/validate');
@@ -50,6 +52,16 @@ router.put(
   controller.answer
 );
 router.post('/:auditId/complete', idParams('auditId'), controller.complete);
+router.post(
+  '/:auditId/answers/:questionId/evidence',
+  validateRequest({
+    params: { auditId: { type: 'id', required: true }, questionId: { type: 'id', required: true } },
+  }),
+  secureUpload({ field: 'file' }),
+  evidence.addToAnswer
+);
+router.get('/evidence/:evidenceId', idParams('evidenceId'), evidence.download);
+router.get('/:auditId/report.pdf', idParams('auditId'), evidence.auditReport);
 router.get('/:auditId/findings', idParams('auditId'), findings.listForAudit);
 router.post('/:auditId/close', idParams('auditId'), findings.closeAudit);
 router.patch(

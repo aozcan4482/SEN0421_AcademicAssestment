@@ -7,18 +7,13 @@
  * student, the weighted totals and the final results, and states whether the
  * results are published and whether the audit log chain is intact at the time
  * of generation. Generating a report is itself an audited action.
- * Fonts: DejaVu Sans (bundled in assets/fonts) so Turkish characters print
- * correctly.
+ * Fonts and table drawing: utils/pdf.js (DejaVu Sans, Turkish characters).
  */
-const path = require('path');
-const PDFDocument = require('pdfkit');
 const db = require('../db/pool');
 const auditRepository = require('../repositories/auditRepository');
 const { calculateStudentScore } = require('./scoringService');
 const HttpError = require('../utils/HttpError');
-
-const FONT = path.resolve(__dirname, '../../assets/fonts/DejaVuSans.ttf');
-const FONT_BOLD = path.resolve(__dirname, '../../assets/fonts/DejaVuSans-Bold.ttf');
+const { createDoc, table, fmtDate, toBuffer } = require('../utils/pdf');
 
 async function loadReportData(projectId) {
   const {
@@ -72,48 +67,8 @@ async function loadReportData(projectId) {
   };
 }
 
-const fmtDate = (d) =>
-  d ? new Date(d).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '-';
-
-/** Draws a simple table; returns nothing, moves the cursor below it. */
-function table(doc, headers, rows, widths) {
-  const x0 = doc.page.margins.left;
-  const rowHeight = 18;
-  const drawRow = (cells, bold) => {
-    if (doc.y + rowHeight > doc.page.height - doc.page.margins.bottom) doc.addPage();
-    const y = doc.y;
-    let x = x0;
-    doc.font(bold ? 'bold' : 'regular').fontSize(9);
-    cells.forEach((cell, i) => {
-      doc.text(String(cell), x + 3, y + 4, {
-        width: widths[i] - 6,
-        ellipsis: true,
-        lineBreak: false,
-      });
-      x += widths[i];
-    });
-    doc
-      .moveTo(x0, y + rowHeight)
-      .lineTo(x0 + widths.reduce((a, b) => a + b, 0), y + rowHeight)
-      .strokeColor('#cccccc')
-      .lineWidth(0.5)
-      .stroke();
-    doc.x = x0;
-    doc.y = y + rowHeight;
-  };
-  drawRow(headers, true);
-  rows.forEach((r) => drawRow(r, false));
-  doc.moveDown(0.8);
-}
-
 function render(data) {
-  const doc = new PDFDocument({
-    size: 'A4',
-    margin: 50,
-    info: { Title: `Evaluation report – ${data.project.project_name}` },
-  });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
+  const doc = createDoc(`Evaluation report – ${data.project.project_name}`);
   const { project, criteria, members, juries, evaluations, results } = data;
 
   doc.font('bold').fontSize(16).fillColor('#B0121A').text('Project Evaluation Report');
@@ -178,16 +133,7 @@ function render(data) {
 /** Builds the PDF and returns it as a Buffer. */
 async function generateProjectReport(projectId, adminId) {
   const data = await loadReportData(projectId);
-  const doc = render(data);
-  const chunks = [];
-  const done = new Promise((resolve, reject) => {
-    doc.on('data', (c) => chunks.push(c));
-    doc.on('end', resolve);
-    doc.on('error', reject);
-  });
-  doc.end();
-  await done;
-  const pdf = Buffer.concat(chunks);
+  const pdf = await toBuffer(render(data));
 
   await auditRepository.insert({
     actorUserId: adminId,

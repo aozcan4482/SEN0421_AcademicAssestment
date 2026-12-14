@@ -15,6 +15,7 @@
 const db = require('../db/pool');
 const auditRepository = require('../repositories/auditRepository');
 const { suggestCapa } = require('./ai/capaSuggester');
+const evidenceService = require('./evidenceService');
 const HttpError = require('../utils/HttpError');
 
 const DUE_SOON_DAYS = 3;
@@ -247,7 +248,8 @@ async function getCapa(capaId, user) {
       WHERE u.capa_id = $1 ORDER BY u.created_at, u.update_id`,
     [capaId]
   );
-  return { ...capa, updates };
+  const evidence = await evidenceService.listForCapa(capaId);
+  return { ...capa, updates, evidence };
 }
 
 /** Auditor or administrator edits the plan: root cause, action, owner, due date. */

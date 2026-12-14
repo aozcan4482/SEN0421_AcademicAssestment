@@ -83,7 +83,10 @@ describe('CAPA suggestions', () => {
       baseUrl: 'http://x.test',
     });
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const out = await suggestCapa(items, { fetchImpl: async () => ({ ok: false, status: 503 }) });
+    const out = await suggestCapa(items, {
+      fetchImpl: async () => ({ ok: false, status: 503 }),
+      sleep: async () => {},
+    });
     expect([...out.values()].every((v) => v.suggested_by === 'template')).toBe(true);
     spy.mockRestore();
   });

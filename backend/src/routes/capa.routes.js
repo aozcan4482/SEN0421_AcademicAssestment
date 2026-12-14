@@ -6,6 +6,8 @@ const controller = require('../controllers/findingController');
 const authenticate = require('../middleware/authenticate');
 const { requireRole } = require('../middleware/authorize');
 const { validateRequest, idParams } = require('../middleware/validate');
+const { secureUpload } = require('../middleware/upload');
+const evidence = require('../controllers/evidenceController');
 
 const router = express.Router();
 const capaId = { capaId: { type: 'id', required: true } };
@@ -58,6 +60,13 @@ router.post(
     body: { note: { type: 'string', required: true, min: 5, max: 2000 } },
   }),
   controller.reopen
+);
+
+router.post(
+  '/:capaId/evidence',
+  idParams('capaId'),
+  secureUpload({ field: 'file' }),
+  evidence.addToCapa
 );
 
 module.exports = router;
