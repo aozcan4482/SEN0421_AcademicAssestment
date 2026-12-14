@@ -138,7 +138,24 @@ describe('providers', () => {
     expect(calls[0].init.headers['x-goog-api-key']).toBe('test-key');
     const body = JSON.parse(calls[0].init.body);
     expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(body.generationConfig).not.toHaveProperty('thinkingConfig');
     expect(body.contents[0].parts[0].text).toContain('[3] Jüri oluşturulması:');
+  });
+
+  test('Gemini: optional thinking level for faster answers', async () => {
+    Object.assign(config.ai, {
+      provider: 'gemini',
+      model: 'gemini-flash-latest',
+      apiKey: 'k',
+      baseUrl: 'https://ai.example.test/v1beta',
+      thinking: 'low',
+    });
+    const { impl, calls } = fakeFetch({
+      candidates: [{ content: { parts: [{ text: JSON.stringify(AI_OUTPUT) }] } }],
+    });
+    await generateQuestions(regulation, clauses, { fetchImpl: impl });
+    const body = JSON.parse(calls[0].init.body);
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' });
   });
 
   test('OpenAI-compatible: bearer token and chat completions endpoint', async () => {
@@ -167,12 +184,12 @@ describe('providers', () => {
     });
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { impl } = fakeFetch({}, { status: 429 });
-    await expect(generateQuestions(regulation, clauses, { fetchImpl: impl })).rejects.toMatchObject(
-      {
-        status: 502,
-        message: expect.not.stringContaining('secret-key'),
-      }
-    );
+    await expect(
+      generateQuestions(regulation, clauses, { fetchImpl: impl, sleep: async () => {} })
+    ).rejects.toMatchObject({
+      status: 502,
+      message: expect.not.stringContaining('secret-key'),
+    });
     spy.mockRestore();
   });
 
@@ -183,9 +200,90 @@ describe('providers', () => {
       apiKey: '',
       baseUrl: 'http://x.test/v1',
     });
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { impl } = fakeFetch({ choices: [{ message: { content: 'I cannot help with that.' } }] });
     await expect(generateQuestions(regulation, clauses, { fetchImpl: impl })).rejects.toMatchObject(
       { status: 502 }
     );
+    // The start of the unusable reply is logged on the server for diagnosis.
+    expect(spy.mock.calls[0][1]).toContain('I cannot help');
+    spy.mockRestore();
+  });
+});
+
+describe('retries when the service is busy', () => {
+  const { withRetry } = require('../../src/services/ai/retry');
+  const fail = (status) => Object.assign(new Error(`status ${status}`), { status });
+
+  test('a temporary 503 is retried with growing waits', async () => {
+    const waits = [];
+    let calls = 0;
+    const result = await withRetry(
+      async () => {
+        calls += 1;
+        if (calls < 3) throw fail(503);
+        return 'ok';
+      },
+      { sleep: async (ms) => waits.push(ms) }
+    );
+    expect(result).toBe('ok');
+    expect(waits).toEqual([2000, 4000]);
+  });
+
+  test('wrong key or unknown model is not retried', async () => {
+    let calls = 0;
+    await expect(
+      withRetry(
+        async () => {
+          calls += 1;
+          throw fail(404);
+        },
+        { sleep: async () => {} }
+      )
+    ).rejects.toMatchObject({ status: 404 });
+    expect(calls).toBe(1);
+  });
+
+  test('gives up after the last retry', async () => {
+    let calls = 0;
+    await expect(
+      withRetry(
+        async () => {
+          calls += 1;
+          throw fail(429);
+        },
+        { sleep: async () => {} }
+      )
+    ).rejects.toMatchObject({ status: 429 });
+    expect(calls).toBe(3);
+  });
+});
+
+describe('clause references written by models', () => {
+  const { findClause } = require('../../src/services/ai/questionGenerator');
+  const byNo = new Map([
+    ['3', { clause_id: 3 }],
+    ['12A', { clause_id: 12 }],
+  ]);
+
+  test.each([
+    ['3'],
+    ['3(1)'],
+    ['3 (2)'],
+    ['3.2'],
+    ['Madde 3'],
+    ['MADDE 3 – (1)'],
+    ['Article 3'],
+    [3],
+  ])('%s points to clause 3', (ref) => {
+    expect(findClause(byNo, ref)).toEqual({ clause_id: 3 });
+  });
+
+  test('other references are not guessed', () => {
+    expect(findClause(byNo, '12A')).toEqual({ clause_id: 12 });
+    expect(findClause(byNo, '33')).toBeNull();
+    expect(findClause(byNo, '4(1)')).toBeNull();
+    expect(findClause(byNo, 'P1')).toBeNull();
+    expect(findClause(byNo, '')).toBeNull();
   });
 });

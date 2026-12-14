@@ -136,6 +136,10 @@ signs in with that password. The server refuses to start in mock mode when
 | PATCH  | `/api/capa/:capaId`                                                 | Admin, Auditor  | Edits root cause, action, owner (an administrator) and due date                    |
 | POST   | `/api/capa/:capaId/progress`                                        | Owner           | Progress note, optionally `state`: `In Progress` or `Completed`                    |
 | POST   | `/api/capa/:capaId/verify` · `/reopen`                              | Auditor (own)   | Verifies or reopens a completed task (note required)                               |
+| POST   | `/api/audits/:auditId/answers/:questionId/evidence`                 | Auditor (own)   | Attaches an evidence file (PDF/TXT, multipart `file`) to an answer                 |
+| POST   | `/api/capa/:capaId/evidence`                                        | Owner, Auditor  | Attaches proof of the action to a CAPA task                                        |
+| GET    | `/api/audits/evidence/:evidenceId`                                  | Admin, Auditor  | Downloads an evidence file                                                         |
+| GET    | `/api/audits/:auditId/report.pdf`                                   | Admin, Auditor  | Audit report: questions, answers, findings, CAPA tasks, compliance rate            |
 
 ### Score entry
 
@@ -251,10 +255,11 @@ check from the catalogue. Only the regulation text is sent, never personal data.
 | `AI_PROVIDER`       | Cost                         | Settings                                                                                         |
 | ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------ |
 | `mock` (default)    | Free, offline                | None. Rule-based generator used for development, tests and CI                                    |
-| `gemini`            | Free tier (Google AI Studio) | `AI_API_KEY`; `AI_MODEL` defaults to `gemini-2.5-flash`                                          |
+| `gemini`            | Free tier (Google AI Studio) | `AI_API_KEY`; `AI_MODEL` defaults to `gemini-flash-lite-latest` (answers in seconds)             |
 | `openai_compatible` | Free tier / local            | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` (Groq: `https://api.groq.com/openai/v1`; Ollama: no key) |
 
 The provider, model and prompt version are stored with every question set.
+Temporary "busy" answers (429, 5xx) are retried twice with a short wait.
 
 ## Audit execution
 
@@ -289,6 +294,24 @@ this as well. Every step is written to the audit log.
 - Tasks past their due date are flagged `overdue`, tasks due within three days
   `due_soon`; the app shows them to their owners.
 - The audit is **closed** only when every CAPA task is Verified.
+
+## Evidence and audit report
+
+- Evidence files go through the same checks as regulation uploads (PDF or
+  UTF-8 text, size limit, content check) and are stored under random names.
+  Answer evidence is added while the audit is In Progress; CAPA evidence until
+  the task is verified. Downloads follow the visibility rules of the audit.
+- The audit report (PDF) is available once the audit is completed. It lists
+  every question with its clause, type and result, the findings with their
+  CAPA tasks, the compliance rate and the integrity of the audit log.
+
+## Release (CD)
+
+`.github/workflows/release.yml` builds the deliverables when a version tag is
+pushed (`git tag v1.0.0 && git push origin v1.0.0`) or when started manually
+from the Actions tab: a backend package (source, production dependencies,
+migrations and seeds) and the Android APK. For a tag, both are attached to a
+GitHub Release. No secrets are included; see `docs/KURULUM.md`.
 
 ## Result publication
 

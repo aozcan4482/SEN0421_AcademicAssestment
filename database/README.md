@@ -71,6 +71,7 @@ If PowerShell blocks the script, allow local scripts for the current session:
 | CAPA states follow Open → In Progress → Completed → Verified / Reopened; verified tasks are frozen | Trigger `trg_capa_transition` |
 | A started CAPA task has an owner and a due date | `CHECK capa_started_needs_owner` |
 | An audit is closed only when all its CAPA tasks are verified | Trigger `trg_audits_close` |
+| Evidence belongs to exactly one answer or one CAPA task | `CHECK evidence_single_target` |
 | Deleting a project removes its members, assignments, evaluations and results | `ON DELETE CASCADE` |
 
 ## Reset (development only)

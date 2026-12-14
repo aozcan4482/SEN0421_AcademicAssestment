@@ -18,6 +18,7 @@ const db = require('../db/pool');
 const auditRepository = require('../repositories/auditRepository');
 const { runCheck } = require('./audit/checkRunner');
 const findingService = require('./findingService');
+const evidenceService = require('./evidenceService');
 const HttpError = require('../utils/HttpError');
 
 const AUDIT_COLUMNS = `a.audit_id, a.title, a.question_set_id, a.auditor_id, u.name AS auditor_name,
@@ -165,6 +166,8 @@ async function get(auditId, user) {
   if (user) assertCanView(audit, user);
   const questions = await questionsWithAnswers(db, audit);
   const findings = await findingService.listForAudit(auditId);
+  const evidence = await evidenceService.listForAudit(auditId);
+  for (const q of questions) q.evidence = evidence.filter((e) => e.question_id === q.question_id);
   return { audit, summary: summarise(questions), questions, findings };
 }
 

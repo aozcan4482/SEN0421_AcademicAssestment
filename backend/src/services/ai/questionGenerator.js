@@ -15,6 +15,7 @@ const config = require('../../config/env');
 const HttpError = require('../../utils/HttpError');
 const { CHECK_TYPES } = require('../audit/checkCatalog');
 const { PROMPT_VERSION, systemPrompt, userPrompt } = require('./prompt');
+const { withRetry } = require('./retry');
 
 const PROVIDERS = {
   mock: require('./providers/mock'),
@@ -66,6 +67,18 @@ function parseJson(raw) {
 }
 
 /**
+ * Finds the clause a question refers to. Models sometimes cite a
+ * sub-paragraph ("3(1)", "3.2") or add a word ("Madde 3", "Article 3");
+ * these are matched to their clause. Unknown references give null.
+ */
+function findClause(byNo, ref) {
+  const raw = String(ref ?? '').trim();
+  if (byNo.has(raw)) return byNo.get(raw);
+  const m = /^(?:madde|md\.?|article|art\.?|clause)?\s*(\d+[A-Za-z]?)(?=$|[\s(.,/-])/iu.exec(raw);
+  return m && byNo.has(m[1]) ? byNo.get(m[1]) : null;
+}
+
+/**
  * @param {unknown} output parsed provider output
  * @param {Array<{clause_id:number, clause_no:string}>} clauses
  */
@@ -77,7 +90,7 @@ function normaliseOutput(output, clauses) {
     const title = cleanText(section?.title, 200) || 'General';
     for (const q of Array.isArray(section?.questions) ? section.questions : []) {
       if (questions.length >= MAX_QUESTIONS) break;
-      const clause = byNo.get(String(q?.clause_no ?? '').trim());
+      const clause = findClause(byNo, q?.clause_no);
       const text = cleanText(q?.text, 1000);
       if (!clause || text.length < 10) continue;
 
@@ -108,22 +121,27 @@ function normaliseOutput(output, clauses) {
 /**
  * @param {{title:string, version:string}} regulation
  * @param {Array<{clause_id:number, clause_no:string, heading:string|null, text:string}>} clauses
- * @param {{ fetchImpl?: typeof fetch }} [options] for tests
+ * @param {{ fetchImpl?: typeof fetch, sleep?: Function }} [options] for tests
  */
 async function generateQuestions(regulation, clauses, options = {}) {
-  const { provider, model, apiKey, baseUrl, timeoutMs } = config.ai;
+  const { provider, model, apiKey, baseUrl, timeoutMs, thinking } = config.ai;
   const prompt = { system: systemPrompt(), user: userPrompt(regulation, clauses) };
 
   let raw;
   try {
-    raw = await PROVIDERS[provider].complete(prompt, {
-      model,
-      apiKey,
-      baseUrl,
-      timeoutMs,
-      clauses,
-      fetchImpl: options.fetchImpl,
-    });
+    raw = await withRetry(
+      () =>
+        PROVIDERS[provider].complete(prompt, {
+          model,
+          apiKey,
+          baseUrl,
+          timeoutMs,
+          thinking,
+          clauses,
+          fetchImpl: options.fetchImpl,
+        }),
+      { sleep: options.sleep }
+    );
   } catch (err) {
     console.error(`AI provider "${provider}" failed:`, err.message);
     throw new HttpError(502, 'The question generation service is not available. Try again later.');
@@ -131,9 +149,14 @@ async function generateQuestions(regulation, clauses, options = {}) {
 
   const questions = normaliseOutput(parseJson(raw), clauses);
   if (questions.length === 0) {
+    // Server log only: the start of the reply helps to see why it was unusable.
+    console.error(
+      `AI provider "${provider}" returned no usable questions. Reply starts with:`,
+      String(raw ?? '').slice(0, 600)
+    );
     throw new HttpError(502, 'The question generation service returned no usable questions.');
   }
   return { questions, provider, model, promptVersion: PROMPT_VERSION };
 }
 
-module.exports = { generateQuestions, normaliseOutput, validateParameters, parseJson };
+module.exports = { generateQuestions, normaliseOutput, validateParameters, parseJson, findClause };

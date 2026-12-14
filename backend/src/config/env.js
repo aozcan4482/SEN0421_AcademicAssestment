@@ -45,7 +45,7 @@ if (catsMode === 'mock' && env === 'production') {
 const aiProvider = (process.env.AI_PROVIDER || 'mock').toLowerCase();
 const AI_DEFAULT_MODELS = {
   mock: 'rule-based-v1',
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-flash-lite-latest',
   openai_compatible: '',
 };
 if (!(aiProvider in AI_DEFAULT_MODELS)) {
@@ -94,7 +94,9 @@ module.exports = Object.freeze({
       process.env.AI_BASE_URL ||
       (aiProvider === 'gemini' ? 'https://generativelanguage.googleapis.com/v1beta' : '')
     ).replace(/\/+$/, ''),
-    timeoutMs: toInt(process.env.AI_TIMEOUT_MS, 60000),
+    timeoutMs: toInt(process.env.AI_TIMEOUT_MS, 120000),
+    // Gemini 3 models "think" before answering; a lower level answers faster.
+    thinking: (process.env.AI_THINKING || '').toLowerCase(),
   },
   cats: {
     mode: catsMode,

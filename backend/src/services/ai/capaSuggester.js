@@ -10,6 +10,7 @@
 const config = require('../../config/env');
 const { capaSystemPrompt, capaUserPrompt } = require('./capaPrompt');
 const { parseJson } = require('./questionGenerator');
+const { withRetry } = require('./retry');
 
 const PROVIDERS = {
   mock: require('./providers/mock'),
@@ -40,20 +41,25 @@ function template(f) {
 async function suggestCapa(items, options = {}) {
   const result = new Map();
   if (items.length === 0) return result;
-  const { provider, model, apiKey, baseUrl, timeoutMs } = config.ai;
+  const { provider, model, apiKey, baseUrl, timeoutMs, thinking } = config.ai;
   let parsed = null;
   try {
-    const raw = await PROVIDERS[provider].complete(
-      { system: capaSystemPrompt(), user: capaUserPrompt(items) },
-      {
-        model,
-        apiKey,
-        baseUrl,
-        timeoutMs,
-        task: 'capa',
-        findings: items,
-        fetchImpl: options.fetchImpl,
-      }
+    const raw = await withRetry(
+      () =>
+        PROVIDERS[provider].complete(
+          { system: capaSystemPrompt(), user: capaUserPrompt(items) },
+          {
+            model,
+            apiKey,
+            baseUrl,
+            timeoutMs,
+            thinking,
+            task: 'capa',
+            findings: items,
+            fetchImpl: options.fetchImpl,
+          }
+        ),
+      { sleep: options.sleep }
     );
     parsed = parseJson(raw);
   } catch (err) {
