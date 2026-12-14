@@ -45,6 +45,11 @@ router.post(
 );
 
 // --- Question sets -----------------------------------------------------------
+router.get(
+  '/question-sets',
+  validateRequest({ query: { status: { type: 'string', enum: ['Draft', 'Approved'] } } }),
+  require('../controllers/auditExecutionController').questionSets
+);
 // Union of all catalogue parameters; the service checks which apply to a type.
 const parameterFields = {};
 for (const def of Object.values(CHECK_TYPES)) {

@@ -120,6 +120,14 @@ signs in with that password. The server refuses to start in mock mode when
 | PATCH  | `/api/audit/question-sets/:setId/questions/:questionId`             | Admin, Auditor  | Edits a question of a draft set (text, section, clause, mode, check, parameters)   |
 | DELETE | `/api/audit/question-sets/:setId/questions/:questionId`             | Admin, Auditor  | Removes a question from a draft set                                                |
 | POST   | `/api/audit/question-sets/:setId/approve`                           | Admin, Auditor  | Approves the set; an approved set can no longer be changed                         |
+| GET    | `/api/audit/question-sets?status=`                                  | Admin, Auditor  | Question sets (e.g. `Approved` ones, to plan an audit)                             |
+| POST   | `/api/audits`                                                       | Admin           | Plans an audit: approved question set, auditor, period (`period_start/end`)        |
+| GET    | `/api/audits`                                                       | Admin, Auditor  | Audits with progress; auditors see only their own                                  |
+| GET    | `/api/audits/:auditId`                                              | Admin, Auditor  | Audit, questions with answers and a summary (compliance rate)                      |
+| POST   | `/api/audits/:auditId/start`                                        | Auditor (own)   | Planned → In Progress                                                              |
+| POST   | `/api/audits/:auditId/run-checks`                                   | Auditor (own)   | Runs every automatic check on the projects in scope and stores the results         |
+| PUT    | `/api/audits/:auditId/answers/:questionId`                          | Auditor (own)   | Answers a manual question: `compliant`, `nonconforming`, `not_applicable`, note    |
+| POST   | `/api/audits/:auditId/complete`                                     | Auditor (own)   | In Progress → Completed; every question must be answered                           |
 
 ### Score entry
 
@@ -214,7 +222,7 @@ owner-only permissions; the original file name is never used in a path.
 ## Regulations and audit question sets
 
 1. **Upload.** A regulation (PDF or UTF-8 text) is uploaded with a title and
-   version. Its text is extracted - PDFs in a separate worker thread with a
+   version. Its text is extracted - PDFs in a separate child process with a
    time limit - and split into numbered clauses (`MADDE 3`, `Madde 3-`,
    `Article 3`; paragraphs when there are no markers). Each title + version
    pair is unique, so earlier versions stay available.
@@ -239,6 +247,24 @@ check from the catalogue. Only the regulation text is sent, never personal data.
 | `openai_compatible` | Free tier / local            | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` (Groq: `https://api.groq.com/openai/v1`; Ollama: no key) |
 
 The provider, model and prompt version are stored with every question set.
+
+## Audit execution
+
+1. **Plan.** An administrator creates an audit from an approved question set,
+   with an audit period and an auditor. The audit scope is every project whose
+   exam date falls inside the period.
+2. **Start and check.** The assigned auditor starts the audit and runs the
+   automatic checks. Each check is a fixed query in
+   `services/audit/checkRunner.js`; the stored result lists the evaluated
+   records and the violations by id only. A period without projects gives
+   _not applicable_.
+3. **Answer.** Manual questions are answered as compliant, nonconforming or
+   not applicable with a note. Automatic results cannot be overridden.
+4. **Complete.** When every question has an answer the audit is completed and
+   its compliance rate stored: compliant / (compliant + nonconforming).
+
+Answers can only change while the audit is In Progress; the database enforces
+this as well. Every step is written to the audit log.
 
 ## Result publication
 
