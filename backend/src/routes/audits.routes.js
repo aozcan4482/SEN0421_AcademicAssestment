@@ -6,6 +6,7 @@
  */
 const express = require('express');
 const controller = require('../controllers/auditExecutionController');
+const findings = require('../controllers/findingController');
 const authenticate = require('../middleware/authenticate');
 const { requireRole } = require('../middleware/authorize');
 const { validateRequest, idParams } = require('../middleware/validate');
@@ -49,5 +50,18 @@ router.put(
   controller.answer
 );
 router.post('/:auditId/complete', idParams('auditId'), controller.complete);
+router.get('/:auditId/findings', idParams('auditId'), findings.listForAudit);
+router.post('/:auditId/close', idParams('auditId'), findings.closeAudit);
+router.patch(
+  '/findings/:findingId',
+  validateRequest({
+    params: { findingId: { type: 'id', required: true } },
+    body: {
+      severity: { type: 'string', enum: ['major', 'minor', 'observation'] },
+      description: { type: 'string', min: 5, max: 2000 },
+    },
+  }),
+  findings.updateFinding
+);
 
 module.exports = router;

@@ -15,6 +15,7 @@ const juryRoutes = require('./jury.routes');
 const studentRoutes = require('./student.routes');
 const auditRoutes = require('./audit.routes');
 const auditsRoutes = require('./audits.routes');
+const capaRoutes = require('./capa.routes');
 
 const router = express.Router();
 
@@ -29,5 +30,6 @@ router.use('/jury', juryRoutes);
 router.use('/student', studentRoutes);
 router.use('/audit', auditRoutes);
 router.use('/audits', auditsRoutes);
+router.use('/capa', capaRoutes);
 
 module.exports = router;

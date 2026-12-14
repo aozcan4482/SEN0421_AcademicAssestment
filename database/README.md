@@ -68,6 +68,9 @@ If PowerShell blocks the script, allow local scripts for the current session:
 | An audit uses only an approved question set | Trigger `trg_audits_question_set` |
 | Audit answers belong to the audit's questions and change only while it is In Progress | Trigger `trg_audit_answers_rules` |
 | Audit dates follow its status (Planned → In Progress → Completed → Closed) | `CHECK audits_dates_follow_status` |
+| CAPA states follow Open → In Progress → Completed → Verified / Reopened; verified tasks are frozen | Trigger `trg_capa_transition` |
+| A started CAPA task has an owner and a due date | `CHECK capa_started_needs_owner` |
+| An audit is closed only when all its CAPA tasks are verified | Trigger `trg_audits_close` |
 | Deleting a project removes its members, assignments, evaluations and results | `ON DELETE CASCADE` |
 
 ## Reset (development only)
